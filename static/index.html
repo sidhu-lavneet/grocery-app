@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grocery Brain</title>
+  <style>
+    :root { --ink: #1b1f1d; --muted: #6b726e; --bg: #f6f4ee; --card: #fff; --accent: #2f7d4f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+    main { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
+    h1 { font-size: 40px; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+    p.lead { color: var(--muted); margin: 0 0 24px; }
+    textarea { width: 100%; min-height: 110px; padding: 14px; font: inherit; border: 1px solid #d8d4c8;
+               border-radius: 10px; background: var(--card); resize: vertical; }
+    button { margin-top: 12px; padding: 12px 22px; font: inherit; font-weight: 600; color: #fff;
+             background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    #status { color: var(--muted); margin: 16px 0 0; min-height: 1.5em; }
+    #status.error { color: #b3261e; }
+    section { background: var(--card); border-radius: 12px; padding: 16px 20px; margin-top: 16px; }
+    h2 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+    label { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; cursor: pointer; }
+    label .meals { color: var(--muted); font-size: 14px; margin-left: auto; text-align: right; }
+    input:checked + .what { text-decoration: line-through; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Grocery Brain</h1>
+    <p class="lead">Type your meals for the week. Get one combined list, sorted by aisle.</p>
+
+    <form id="form">
+      <textarea id="meals" placeholder="Tacos for 4 on Monday, pasta night for 2 on Wednesday"></textarea>
+      <button id="go" type="submit">Make my list</button>
+    </form>
+    <p id="status"></p>
+    <div id="list"></div>
+  </main>
+
+  <script>
+    const form = document.getElementById("form");
+    const button = document.getElementById("go");
+    const status = document.getElementById("status");
+    const list = document.getElementById("list");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();               // stop the browser reloading the page
+      const meals = document.getElementById("meals").value;
+
+      button.disabled = true;
+      status.className = "";
+      status.textContent = "Thinking about your meals…";
+      list.innerHTML = "";
+
+      try {
+        // Ask OUR server (not Claude directly). No API key anywhere in this page.
+        const response = await fetch("/api/list", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ meals }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Something went wrong.");
+
+        status.textContent = `${data.items.length} items`;
+        showList(data);
+      } catch (error) {
+        status.className = "error";
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    function showList({ aisles, items }) {
+      for (const aisle of aisles) {
+        const inAisle = items.filter((item) => item.aisle === aisle);
+        if (inAisle.length === 0) continue;
+
+        const section = document.createElement("section");
+        const heading = document.createElement("h2");
+        heading.textContent = aisle;
+        section.append(heading);
+
+        for (const item of inAisle) {
+          const label = document.createElement("label");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          const what = document.createElement("span");
+          what.className = "what";
+          what.textContent = `${item.amount} ${item.unit} ${item.name}`;   // textContent = safe, never runs as code
+          const meals = document.createElement("span");
+          meals.className = "meals";
+          meals.textContent = item.for_meals.join(", ");
+          label.append(box, what, meals);
+          section.append(label);
+        }
+        list.append(section);
+      }
+    }
+  </script>
+</body>
+</html>
