@@ -1,0 +1,9 @@
+{
+  "model": "claude-opus-5-5",
+  "max_tokens": 16000,
+  "messages": [
+    {"role": "user", "content": "Give me a short shopping list for tacos for 4 people."},
+    {"role": "assistant", "content": "1.5 lbs ground beef, 1 packet taco seasoning, 12 taco shells, 1 lettuce, 2 tomatoes, 1 onion, 8 oz cheddar, sour cream, salsa."},
+    {"role": "user", "content": "Now double it for 8 people."}
+  ]
+}
