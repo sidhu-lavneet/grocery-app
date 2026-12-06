@@ -38,6 +38,20 @@ def check_pantry(items: list[str]) -> list[str]:
     return [item for item in items if any(h.rstrip("s") in item.lower() for h in have)]
 
 
+# Design B: the tool just hands over the whole pantry. Claude decides what matches.
+LIST_PANTRY_TOOL = {
+    "name": "list_pantry",
+    "description": "Use this before building a shopping list. Returns everything the user already has at home. Leave off the list anything they already have, including close variants and synonyms (e.g. red onion counts as onion, coriander as cilantro).",
+    "input_schema": {"type": "object", "properties": {}},  # no inputs needed
+}
+
+
+def list_pantry() -> list[str]:
+    """Design B's real function: no matching at all, just the raw pantry."""
+    with open("pantry.json") as f:
+        return json.load(f)["have"]
+
+
 class Item(BaseModel):
     name: str
     amount: float
@@ -54,16 +68,21 @@ class ShoppingList(BaseModel):
 client = anthropic.Anthropic()
 
 
-def make_shopping_list(meals: str) -> ShoppingList:
-    """The agent loop: Claude checks the pantry, then returns a checked ShoppingList."""
+def make_shopping_list(meals: str, design: str = "check") -> ShoppingList:
+    """The agent loop: Claude checks the pantry, then returns a checked ShoppingList.
+
+    design="check": code does the matching (check_pantry).
+    design="list":  Claude does the matching (list_pantry).
+    """
     messages = [{"role": "user", "content": meals}]
+    tools = [CHECK_PANTRY_TOOL] if design == "check" else [LIST_PANTRY_TOOL]
 
     while True:
         response = client.messages.parse(
             model="claude-opus-5-5",
             max_tokens=16000,
             system=SYSTEM_PROMPT,
-            tools=[CHECK_PANTRY_TOOL],   # skill 1: tools (today)
+            tools=tools,                 # skill 1: tools (today)
             output_format=ShoppingList,  # skill 2: structured output (last week)
             messages=messages,
         )
@@ -76,7 +95,11 @@ def make_shopping_list(meals: str) -> ShoppingList:
         tool_results = []
         for block in response.content:
             if block.type == "tool_use":
-                found = check_pantry(block.input["items"])
+                # Run whichever tool Claude asked for, by its name.
+                if block.name == "check_pantry":
+                    found = check_pantry(block.input["items"])
+                else:
+                    found = list_pantry()
                 print("  pantry has:", found)
                 tool_results.append({
                     "type": "tool_result",
