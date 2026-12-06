@@ -35,7 +35,7 @@ def check_pantry(items: list[str]) -> list[str]:
     """The real function. Claude never sees this code."""
     with open("pantry.json") as f:
         have = json.load(f)["have"]
-    return [item for item in items if item.lower() in have]
+    return [item for item in items if any(h.rstrip("s") in item.lower() for h in have)]
 
 
 class Item(BaseModel):
