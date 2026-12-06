@@ -34,7 +34,7 @@ while True:
     )
     print("stop_reason:", response.stop_reason)
 
-    if response.stop_reason=="end_turn":  # 👉 YOU: when is Claude finished? (compare response.stop_reason to something)
+    if response.stop_reason=="end_turn":
         break
 
     # Save Claude's turn (including its tool request) into the conversation.
@@ -48,7 +48,7 @@ while True:
             print("  Pantry has:", found)
             tool_results.append({
                 "type": "tool_result",
-                "tool_use_id": block.id,  # 👉 YOU: the ticket number from the tool_use block
+                "tool_use_id": block.id,
                 "content": json.dumps(found),
             })
 

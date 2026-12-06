@@ -73,7 +73,7 @@
       }
     });
 
-    function showList({ aisles, items }) {
+    function showList({ aisles, items, already_have }) {
       for (const aisle of aisles) {
         const inAisle = items.filter((item) => item.aisle === aisle);
         if (inAisle.length === 0) continue;
@@ -97,6 +97,14 @@
           section.append(label);
         }
         list.append(section);
+      }
+
+      // Items the agent found in pantry.json, so they're not on the list above.
+      if (already_have && already_have.length > 0) {
+        const home = document.createElement("p");
+        home.className = "meals";
+        home.textContent = `Already at home: ${already_have.join(", ")}`;
+        list.append(home);
       }
     }
   </script>

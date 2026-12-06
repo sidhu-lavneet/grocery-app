@@ -29,7 +29,11 @@ def api_list():
         print("Claude request failed:", error)  # shows in the terminal, for you
         return jsonify(error="Couldn't make a list right now. Check the terminal."), 502
 
-    return jsonify(aisles=AISLE_ORDER, items=[item.model_dump() for item in shopping.items])
+    return jsonify(
+        aisles=AISLE_ORDER,
+        items=[item.model_dump() for item in shopping.items],
+        already_have=shopping.already_have,
+    )
 
 
 if __name__ == "__main__":
