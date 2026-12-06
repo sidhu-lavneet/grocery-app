@@ -68,6 +68,10 @@ class ShoppingList(BaseModel):
 client = anthropic.Anthropic()
 
 
+# Running total of what every Claude call has cost (eval.py reads and resets it).
+COST = {"total": 0.0}
+
+
 def make_shopping_list(meals: str, design: str = "check") -> ShoppingList:
     """The agent loop: Claude checks the pantry, then returns a checked ShoppingList.
 
@@ -87,6 +91,12 @@ def make_shopping_list(meals: str, design: str = "check") -> ShoppingList:
             messages=messages,
         )
         print("stop_reason:", response.stop_reason)
+
+        # What this one call cost. Opus 5.5: $4 per million input tokens, $20 per million output.
+        u = response.usage
+        cost = u.input_tokens * 4 / 1_000_000 + u.output_tokens * 20 / 1_000_000
+        COST["total"] += cost
+        print(f"  tokens in={u.input_tokens} out={u.output_tokens}  cost=${cost:.4f}")
 
         if response.stop_reason != "tool_use":
             break  # Claude is finished

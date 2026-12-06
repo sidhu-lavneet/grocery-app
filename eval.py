@@ -5,7 +5,7 @@
 
 Run it from the grocery-app folder:  python eval.py
 """
-from brain import make_shopping_list
+from brain import COST, make_shopping_list
 
 # Answer keys: for each meal, words that must NOT appear on the list,
 # because pantry.json already has them (synonyms included: coriander = cilantro).
@@ -33,10 +33,13 @@ def run(design: str) -> int:
 
 
 scores = {}
+costs = {}
 for design in ["check", "list"]:
     print(f"\n=== Design: {design} ===")
+    COST["total"] = 0.0
     scores[design] = run(design)
+    costs[design] = COST["total"]
 
 print()
 for design, score in scores.items():
-    print(f"{design:>6}: {score}/{len(TEST_CASES)} passed")
+    print(f"{design:>6}: {score}/{len(TEST_CASES)} passed   cost ${costs[design]:.3f}")
